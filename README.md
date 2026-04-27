@@ -1,0 +1,112 @@
+# multimodel-editorial-review
+
+A Claude Code plugin for **multi-model editorial review of technical prose**. Claude orchestrates, Codex provides an independent second opinion. Two phases (content, then style), severity-graded findings, mandatory post-patch verification, bias-aware filtering.
+
+Built originally for editorial review of a math/CS textbook, generalized to any technical prose: books, manuals, lecture notes, long-form documentation.
+
+## Why multi-model
+
+A single LLM reviewing its own (or another instance's) prose tends to either rubber-stamp it or hallucinate problems. Two different model families on the same text catch different things, especially when one is the author and the other is the reviewer.
+
+This plugin sets up that dynamic explicitly:
+- **Claude** orchestrates the review, reads the text independently, filters Codex's findings critically, applies patches.
+- **Codex** (via the [openai-codex](https://github.com/openai/codex-plugin-cc) plugin, which this plugin depends on) plays the read-only external reviewer: it analyzes the text and reports findings, never modifies files.
+
+The methodology forces a real second opinion: Codex never writes; Claude reads independently before invoking Codex; findings are filtered, not rubber-stamped; a mandatory verification pass on the updated file closes each phase.
+
+## Workflow
+
+```
+        ┌─────────────────┐         ┌──────────────────────┐
+        │ /content <file> │         │ /style <file>        │
+        └────────┬────────┘         └─────────┬────────────┘
+                 │                            │
+                 ▼                            ▼
+       ┌───────────────────┐        ┌──────────────────────┐
+       │ Read file (Claude)│        │ Read file (Claude)   │
+       │ Invoke Codex      │        │ Invoke Codex (fresh) │
+       │ Filter findings   │        │ Filter findings      │
+       │ Apply patches     │        │ Apply patches        │
+       │ Verification pass │        │ Verification pass    │
+       │ Synthesis         │        │ Synthesis            │
+       └───────────────────┘        └──────────────────────┘
+```
+
+The two phases run separately. After the content phase, the user reads the synthesis and decides whether to proceed to style. Hard limit: 3 Codex invocations per phase including the verification pass.
+
+## Severity scale for findings
+
+- **blocking**: factual error or ambiguity that compromises understanding.
+- **significant**: imprecision, missing step, local opacity, terminology incoherence, stylistic choice that hurts the exposition.
+- **minor**: polishing.
+
+## Slash commands
+
+| Command | Purpose |
+|---|---|
+| `/multimodel-editorial-review:content <file>` | Run the content-phase review (factual correctness, logical order, completeness, definitions). |
+| `/multimodel-editorial-review:style <file>` | Run the style-phase review (rhythm, register, flow, repetitions, calques). Run only after the content phase is closed. |
+| `/multimodel-editorial-review:verify <file>` | Standalone verification pass on the current state of the file. Read-only, no patches applied. |
+
+## Installation
+
+This plugin depends on [`openai-codex`](https://github.com/openai/codex-plugin-cc), which provides the `codex:codex-rescue` subagent used as the bridge to Codex. Install it first if not already installed.
+
+### Local development
+
+Clone the repo and load it directly:
+
+```bash
+git clone https://github.com/lornova/multimodel-editorial-review.git
+claude --plugin-dir ./multimodel-editorial-review
+```
+
+Inside Claude Code, use `/reload-plugins` to pick up changes during development.
+
+### As an installed plugin
+
+(Marketplace publication is not yet set up. Until then, `--plugin-dir` is the supported install path.)
+
+## Customization: project-specific focus texts
+
+The default focus texts (in English, generic technical prose) can be overridden by placing custom files in the working repository:
+
+```
+<repo-root>/
+└── .claude/
+    └── multimodel-editorial-review/
+        ├── focus-content.md   # Overrides the content-phase focus text
+        ├── focus-style.md     # Overrides the style-phase focus text
+        └── focus-verify.md    # Overrides the verification focus text
+```
+
+Use this to:
+- adapt the review to a specific language (Italian, French, German, etc.);
+- target a specific domain (mathematics, software engineering, biology, history);
+- enforce project-specific editorial conventions.
+
+The orchestrator checks for these files on every invocation; no extra config is needed.
+
+If your repository has an `AGENTS.md` at the root with editorial conventions for the reviewer, Codex reads it automatically (it is part of its standard context). The default focus texts already point to it.
+
+### Example
+
+A complete real-world override set for an Italian math/CS textbook is in [`examples/italian-math-textbook/`](examples/italian-math-textbook/). It shows how to express deliberate language conventions (euphonic *d*, decimal point, en-dash in birth/death dates) and accepted domain jargon (`framework`, `toolkit`, `stack`, `pipeline`) as **not-to-flag** in the focus texts, so the reviewer respects the author's voice instead of standardizing it.
+
+## Requirements
+
+- Claude Code (recent version with plugin support)
+- [`openai-codex` plugin](https://github.com/openai/codex-plugin-cc) (declared as dependency, installed automatically by Claude Code if marketplace is configured; otherwise install manually)
+- A configured Codex CLI with API access
+
+## Status
+
+Early access (`v0.1.0`). The methodology is stable and battle-tested on real chapters of a Math/CS textbook in Italian. The plugin packaging is fresh and may need iteration on first contact with diverse projects. Issues and pull requests welcome.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+## Author
+
+[Lorenzo Novara](https://lornova.it). Built while writing *Matematica per Informatica*, a textbook for Italian Computer Science undergraduates. The need for a real second opinion on each chapter, without falling into single-model rubber-stamping, drove the design.

@@ -1,0 +1,24 @@
+{
+  "name": "multimodel-editorial-review",
+  "version": "0.1.0",
+  "description": "Multi-model editorial review for technical prose. Claude orchestrates, Codex provides an independent second opinion. Two-phase workflow (content, style) with severity-graded findings, mandatory verification pass, and bias-aware filtering.",
+  "author": {
+    "name": "Lorenzo Novara",
+    "url": "https://lornova.it"
+  },
+  "homepage": "https://github.com/lornova/multimodel-editorial-review",
+  "repository": "https://github.com/lornova/multimodel-editorial-review",
+  "license": "MIT",
+  "keywords": [
+    "editorial-review",
+    "technical-writing",
+    "multi-model",
+    "claude-code",
+    "codex",
+    "second-opinion",
+    "prose-review"
+  ],
+  "dependencies": [
+    { "name": "codex", "marketplace": "openai-codex", "version": "^1.0.0" }
+  ]
+}
