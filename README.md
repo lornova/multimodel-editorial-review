@@ -27,12 +27,14 @@ The methodology forces a real second opinion: Codex never writes; Claude reads i
        │ Invoke Codex      │        │ Invoke Codex (fresh) │
        │ Filter findings   │        │ Filter findings      │
        │ Apply patches     │        │ Apply patches        │
-       │ Verification pass │        │ Verification pass    │
+       │ Verify + filter   │        │ Verify + filter      │
        │ Synthesis         │        │ Synthesis            │
        └───────────────────┘        └──────────────────────┘
 ```
 
 The two phases run separately. After the content phase, the user reads the synthesis and decides whether to proceed to style. Hard limit: 3 Codex invocations per phase including the verification pass.
+
+The verification pass that closes each phase is also where the reviewer gets a chance to push back on the orchestrator's filtering: for each rejected finding, Codex is asked to confirm or counter-argue. Disagreements that don't converge end up as open questions for human supervision, not silently dropped.
 
 ## Severity scale for findings
 
@@ -89,6 +91,15 @@ The orchestrator checks for these files on every invocation; no extra config is 
 
 If your repository has an `AGENTS.md` at the root with editorial conventions for the reviewer, Codex reads it automatically (it is part of its standard context). The default focus texts already point to it.
 
+### What makes an override valuable
+
+A useful override is more than a translation of the default. Two patterns lift it above mere translation, and a focus text that ignores them leaves the reviewer underinformed:
+
+- **Deliberate conventions explicitly listed as not-to-flag.** When your project deliberately adopts choices that conflict with general conventions (a non-standard decimal separator, a specific punctuation discipline, a register the reviewer would otherwise flatten, deliberate spelling choices), list them in the focus text so the reviewer recognizes them as intentional and stops re-flagging them across reviews.
+- **Accepted domain jargon.** When your domain uses loanwords or technical terms that a general reviewer would flag as calques or unnatural phrasing, list them as accepted in the focus text. Examples: programming jargon kept in English inside a non-English text; field-specific terms that have no native equivalent.
+
+The example below shows both patterns applied to a real-world project.
+
 ### Example
 
 A complete real-world override set for an Italian math/CS textbook is in [`examples/italian-math-textbook/`](examples/italian-math-textbook/). It shows how to express deliberate language conventions (euphonic *d*, decimal point, en-dash in birth/death dates) and accepted domain jargon (`framework`, `toolkit`, `stack`, `pipeline`) as **not-to-flag** in the focus texts, so the reviewer respects the author's voice instead of standardizing it.
@@ -101,7 +112,7 @@ A complete real-world override set for an Italian math/CS textbook is in [`examp
 
 ## Status
 
-Early access (`v0.1.0`). The methodology is stable and battle-tested on real chapters of a Math/CS textbook in Italian. The plugin packaging is fresh and may need iteration on first contact with diverse projects. Issues and pull requests welcome.
+Early access (`v0.2.0`). The methodology is stable and battle-tested on real chapters of a Math/CS textbook in Italian. The plugin packaging is fresh and may need iteration on first contact with diverse projects. Issues and pull requests welcome.
 
 ## License
 

@@ -21,7 +21,7 @@ Get an independent second opinion on a single piece of technical prose to catch 
 
 4. **Critical filtering is mandatory.** Not all findings should be accepted. Some reflect reviewer bias (register, terminology), some ignore the user's deliberate project conventions, some are simply wrong. For each rejected finding, record a brief reason.
 
-5. **Mandatory post-patch verification pass.** If the phase produced any patch, a fresh reviewer invocation on the updated file is required to verify (a) which previous findings are actually resolved, (b) whether new problems were introduced, (c) whether anything that was clear before became unclear. The phase is not closed on the orchestrator's confidence alone.
+5. **Mandatory post-patch verification pass.** If the phase produced any patch, a fresh reviewer invocation on the updated file is required. The pass evaluates not only the file but also the orchestrator's filtering: (a) which previous findings are actually resolved, (b) whether new problems were introduced, (c) whether anything that was clear before became unclear, (d) whether the rejected findings were rejected for sound reasons or whether the reviewer wants to push back. The phase is not closed on the orchestrator's confidence alone, and the second-opinion role extends to the filtering decisions, not just to the patches.
 
 6. **Iteration budget.** Maximum 3 reviewer invocations per phase, **including** the verification pass. Beyond that, close the phase and report any open findings explicitly. The budget prevents dispersive loops.
 
@@ -112,13 +112,23 @@ If you find no real problems, say so explicitly.
 
 Used after applying patches in the same phase, with a fresh reviewer call that has memory of previous findings.
 
+The orchestrator MUST include in the prompt the list of previous findings with their filtering outcome (accepted, rejected with reason, left open), so that the reviewer can also evaluate the rejections.
+
+Default prompt template (substitute the placeholders):
+
 ```
 Verification pass on the file [FILE_PATH] after patch application. Read the updated file. DO NOT modify any file.
 
+The orchestrator has filtered your previous findings as follows:
+- ACCEPTED (patch applied): [list of findings]
+- REJECTED (with reason): [list of findings, each with the orchestrator's brief reason]
+- LEFT OPEN: [list of findings]
+
 Report on:
-1. Which previous findings are now actually resolved.
+1. Which previous findings are now actually resolved by the patches.
 2. Any new findings introduced by the modifications (regressions of content or clarity).
 3. Any opacity introduced in passages that were previously clear.
+4. On the REJECTED findings: for each, confirm or push back. If you think the rejection reason is weak or wrong, explain why. If you accept it, say so explicitly.
 
 Same severity scale. Same finding format.
 ```
@@ -132,6 +142,8 @@ For each finding returned by the reviewer, the orchestrator chooses one of three
 - **Clarification**: the finding is potentially valid but not operationally clear. Open a follow-up with the reviewer with a narrow question, **without** applying patches until clarity is reached.
 
 In case of unresolvable disagreement between the orchestrator's judgment and the reviewer's on a significant or blocking finding, **do not decide autonomously**. Record the disagreement as an open question in the synthesis and leave the decision to whoever supervises the review (typically the user). The language models involved in the review are both fallible and may carry correlated biases on judgments of clarity and tone: the apparent independence of the second opinion is not always full.
+
+The post-patch verification pass is the explicit moment when the reviewer is given a chance to push back on the orchestrator's rejections: the prompt for that pass lists each rejected finding with the orchestrator's reason and asks the reviewer to confirm or counter-argue. If the reviewer's counter-argument is convincing, the orchestrator can revise the rejection (within the iteration budget) and apply the patch. If the orchestrator still disagrees after the counter-argument, the disagreement goes to "Open questions for supervision" in the synthesis: it is not patched autonomously and is not silently dropped.
 
 ## Recurring anti-bias rules
 

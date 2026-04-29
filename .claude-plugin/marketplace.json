@@ -1,0 +1,14 @@
+{
+  "name": "lornova-plugins",
+  "owner": {
+    "name": "Lorenzo Novara",
+    "url": "https://lornova.it"
+  },
+  "allowCrossMarketplaceDependenciesOn": ["openai-codex"],
+  "plugins": [
+    {
+      "name": "multimodel-editorial-review",
+      "source": "./"
+    }
+  ]
+}

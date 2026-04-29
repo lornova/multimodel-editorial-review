@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-04-29
+
+### Added
+
+- New "What makes an override valuable" subsection in `README.md` (Customization area) describing the two patterns that distinguish a useful override from a mere translation: "deliberate conventions explicitly listed as not-to-flag" and "accepted domain jargon".
+- `.claude-plugin/marketplace.json` manifest, enabling marketplace-based installation via `/plugin marketplace add lornova/multimodel-editorial-review`. Cross-marketplace dependency on `openai-codex` is whitelisted.
+
+### Changed
+
+- Mandatory verification pass now also evaluates the orchestrator's filtering decisions: for each rejected finding, the reviewer is asked to confirm or push back with a counter-argument. Disagreements that don't converge are recorded as open questions for human supervision. Methodology budget unchanged (still max 3 reviewer invocations per phase).
+
 ## [0.1.0] - 2026-04-27
 
 ### Added

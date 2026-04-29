@@ -1,6 +1,6 @@
 {
   "name": "multimodel-editorial-review",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Multi-model editorial review for technical prose. Claude orchestrates, Codex provides an independent second opinion. Two-phase workflow (content, style) with severity-graded findings, mandatory verification pass, and bias-aware filtering.",
   "author": {
     "name": "Lorenzo Novara",

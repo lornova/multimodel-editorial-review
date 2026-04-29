@@ -27,7 +27,15 @@ Load the `editorial-review` skill bundled with this plugin: it defines the metho
 
 5. **Patch application.** Use `Edit` to apply the modifications corresponding to accepted findings. One patch per finding when possible, for clean traceability.
 
-6. **Mandatory verification pass.** If you applied at least one patch, invoke Codex again via `Agent(subagent_type: "codex:codex-rescue")` with `--resume --wait` and the verification focus text (resolved like step 2: prefer `.claude/multimodel-editorial-review/focus-verify.md` if present, otherwise the default from the skill). The verification reports on resolved findings, new findings, regressions of clarity. The phase cannot be closed without it.
+6. **Mandatory verification pass.** If you applied at least one patch, invoke Codex again via `Agent(subagent_type: "codex:codex-rescue")` with `--resume --wait`. The verification reports on resolved findings, new findings, regressions of clarity, **and** on the orchestrator's filtering decisions (whether the rejections hold up). The phase cannot be closed without it.
+
+   When invoking Codex for the verification pass, build the prompt by:
+   1. Loading the verification focus text: prefer the override at `.claude/multimodel-editorial-review/focus-verify.md` if present in the user's repository, otherwise use the default from the `editorial-review` skill.
+   2. Substituting `[FILE_PATH]` with `$ARGUMENTS`.
+   3. Substituting the three lists (`ACCEPTED`, `REJECTED with reason`, `LEFT OPEN`) with the actual findings and outcomes from your filtering at step 4. For rejected findings, include the brief reason you recorded.
+   4. Passing the resulting prompt to `Agent(subagent_type: "codex:codex-rescue")` with `--resume --wait` as routing prefix.
+
+   If Codex insists on a finding you rejected and your judgment does not change after the counter-argument, **do not apply patches autonomously**. Record the disagreement as an "Open question for supervision" in the synthesis (step 8) and leave the decision to the user.
 
 7. **Iteration.** If the verification reveals new blocking or significant findings, repeat steps 4-6 with `--resume --wait`. **Hard limit: 3 Codex invocations per phase**, including the verification pass. If you reach 3 without convergence, close the phase and explicitly state which findings remain open.
 
