@@ -7,9 +7,9 @@
 **Autore:** Lorenzo Novara ([lornova.it](https://lornova.it))
 **Repo pubblico:** [github.com/lornova/multimodel-editorial-review](https://github.com/lornova/multimodel-editorial-review)
 **Licenza:** MIT
-**Stato:** v0.1.0 (primo rilascio pubblico, 2026-04-27)
+**Stato:** v0.3.0 (2026-07-10; primo rilascio pubblico v0.1.0, 2026-04-27)
 
-Plugin che orchestra una review editoriale di prosa tecnica con un secondo modello indipendente. Claude (Anthropic) orchestra; Codex (OpenAI) fa da revisore esterno read-only. Due fasi sequenziali (contenuti, stile), filtro critico dei findings, applicazione patch, pass di verifica obbligatorio, sintesi.
+Plugin che orchestra una review editoriale di prosa tecnica con un secondo modello indipendente. Claude (Anthropic) orchestra; Codex (OpenAI) fa da revisore esterno read-only. Due fasi sequenziali (contenuti, stile), filtro critico dei findings, applicazione patch, pass di verifica obbligatorio, sintesi. Dalla 0.3.0: fase opzionale di fedeltà traduttiva (confronto sezione per sezione di una traduzione col suo sorgente) e profili di override multipli per repo.
 
 Il plugin è nato dal bisogno di review editoriali serie su un libro di matematica per informatica (`D:\LaTeX\Matematica_per_Informatica`, *Fondamenti di matematica per studenti di informatica*) ed è stato generalizzato a qualsiasi prosa tecnica didattica.
 
@@ -30,9 +30,10 @@ multimodel-editorial-review/
 │   └── editorial-review/
 │       └── SKILL.md                     # methodology + default focus text in inglese
 ├── commands/
-│   ├── content.md                       # /multimodel-editorial-review:content <file>
-│   ├── style.md                         # /multimodel-editorial-review:style <file>
-│   └── verify.md                        # /multimodel-editorial-review:verify <file>
+│   ├── content.md                       # /multimodel-editorial-review:content <file> [profile]
+│   ├── style.md                         # /multimodel-editorial-review:style <file> [profile]
+│   ├── translation.md                   # /multimodel-editorial-review:translation <source> <translation> [profile]
+│   └── verify.md                        # /multimodel-editorial-review:verify <file> [profile]
 ├── examples/
 │   └── italian-math-textbook/           # esempio real-world, contenuto in italiano
 │       ├── AGENTS.md                    # da copiare alla root del repo utente
@@ -96,10 +97,13 @@ Gli utenti del plugin sovrascrivono i focus text di default mettendo nel proprio
 ```
 <their-repo>/.claude/multimodel-editorial-review/focus-content.md
 <their-repo>/.claude/multimodel-editorial-review/focus-style.md
+<their-repo>/.claude/multimodel-editorial-review/focus-translation.md
 <their-repo>/.claude/multimodel-editorial-review/focus-verify.md
 ```
 
-I tre slash command rilevano automaticamente questi file (lookup nel cwd dell'utente) e li usano al posto dei default. Non serve nessuna configurazione esplicita.
+Gli slash command rilevano automaticamente questi file (lookup nel cwd dell'utente) e li usano al posto dei default. Non serve nessuna configurazione esplicita.
+
+Dalla 0.3.0 ogni comando accetta un argomento finale opzionale di **profilo** (es. `en`): con un profilo il lookup diventa `.claude/multimodel-editorial-review/<profilo>/focus-*.md`, e se il file di profilo manca si usa il default della skill (nessun fallback sull'override base, che può codificare convenzioni non pertinenti, per esempio un'altra lingua). Caso d'uso canonico: libro bilingue con un set di override per edizione.
 
 `AGENTS.md` alla root del repo utente è invece convenzione di **Codex CLI** (non del plugin): Codex la legge da sola come contesto persistente. Il plugin la sfrutta indirettamente, e la cita nei focus text di default e in `examples/italian-math-textbook/AGENTS.md` come riferimento concreto.
 

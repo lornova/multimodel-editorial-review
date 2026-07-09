@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-07-10
+
+### Added
+
+- New **translation-fidelity phase** for projects that maintain a translated edition: `/multimodel-editorial-review:translation <source_file> <translation_file> [profile]` compares the translation against its source **section by section** (one reviewer invocation per section pair, in a single reviewer session), with fidelity-specific finding categories (omissions, additions, meaning shifts, introduced errors, terminology drift, source defects), phase-specific anti-bias rules (no literalism, respect deliberate adaptations), and its own iteration budget (one invocation per section pair, plus verification, plus 2 reserve). On a translated file the phase replaces the content phase and runs before the style phase.
+- New default focus text for the translation-fidelity phase in the `editorial-review` skill, with placeholders `[SOURCE_PATH]`, `[TRANSLATION_PATH]`, `[SECTION_LIST]`, and a continuation-prompt template for the per-section sweep.
+- **Override profiles**: every command accepts an optional trailing profile name (e.g. `en`). With a profile, overrides are looked up in `.claude/multimodel-editorial-review/<profile>/focus-*.md`; if the profile file is missing the skill default is used (no fallback to the base override). One repository can now keep several override sets, e.g. one per edition of a bilingual book.
+- New override file `focus-translation.md` in the override convention (base directory and profiles).
+
+### Changed
+
+- `README.md`: the "As an installed plugin" section now documents the marketplace install path (it still claimed marketplace publication was not set up, while 0.2.0 had already shipped `marketplace.json`).
+
 ## [0.2.0] - 2026-04-29
 
 ### Added

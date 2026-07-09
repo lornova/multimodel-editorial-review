@@ -1,7 +1,7 @@
 {
   "name": "multimodel-editorial-review",
-  "version": "0.2.0",
-  "description": "Multi-model editorial review for technical prose. Claude orchestrates, Codex provides an independent second opinion. Two-phase workflow (content, style) with severity-graded findings, mandatory verification pass, and bias-aware filtering.",
+  "version": "0.3.0",
+  "description": "Multi-model editorial review for technical prose. Claude orchestrates, Codex provides an independent second opinion. Two-phase workflow (content, style) with severity-graded findings, mandatory verification pass, and bias-aware filtering. Optional translation-fidelity phase for translated editions, with section-by-section comparison against the source.",
   "author": {
     "name": "Lorenzo Novara",
     "url": "https://lornova.it"
@@ -16,7 +16,8 @@
     "claude-code",
     "codex",
     "second-opinion",
-    "prose-review"
+    "prose-review",
+    "translation-review"
   ],
   "dependencies": [
     { "name": "codex", "marketplace": "openai-codex", "version": "^1.0.0" }

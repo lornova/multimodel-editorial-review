@@ -1,17 +1,17 @@
 ---
 description: Run the content-phase editorial review on the given file via Codex as external reviewer
-argument-hint: <file_path>
+argument-hint: <file_path> [profile]
 ---
 
-You are running the **content phase** of the editorial review on `$ARGUMENTS`.
+You are running the **content phase** of the editorial review. `$ARGUMENTS` contains the target file path, optionally followed by an override profile name (a single token, e.g. `en`; see step 2).
 
 Load the `editorial-review` skill bundled with this plugin: it defines the methodology, severity scale, default focus text, filtering criteria, anti-bias rules, mandatory verification pass, iteration budget, and synthesis format. Follow it strictly.
 
 ## Procedure
 
-1. **Independent reading.** Use `Read` to read `$ARGUMENTS` in full. Form your own opinion on what deserves attention in the content phase (factual accuracy, definitions, logical order, completeness, diagrams). Do not write this opinion down: it is your private baseline for filtering the reviewer's findings.
+1. **Independent reading.** Use `Read` to read the target file in full. Form your own opinion on what deserves attention in the content phase (factual accuracy, definitions, logical order, completeness, diagrams). Do not write this opinion down: it is your private baseline for filtering the reviewer's findings.
 
-2. **Resolve the focus text.** Check whether `.claude/multimodel-editorial-review/focus-content.md` exists in the user's repository (cwd). If yes, read it and use its contents as the focus text for this phase, substituting `[FILE_PATH]` with `$ARGUMENTS`. If not, use the default content-phase focus text from the `editorial-review` skill, again with `[FILE_PATH]` substituted.
+2. **Resolve the focus text.** If a profile was given, check whether `.claude/multimodel-editorial-review/<profile>/focus-content.md` exists in the user's repository (cwd): if yes, use it; if not, use the default content-phase focus text from the `editorial-review` skill (do NOT fall back to the base override: a profile is an explicit request for a distinct focus set). If no profile was given, check `.claude/multimodel-editorial-review/focus-content.md`: if present use it, otherwise use the skill default. In all cases substitute `[FILE_PATH]` with the target file path.
 
 3. **First reviewer invocation.** Invoke Codex via the `Agent` tool, with `subagent_type: "codex:codex-rescue"`. Pass the focus text (with `--fresh --wait` as routing prefix). Example:
 
@@ -30,8 +30,8 @@ Load the `editorial-review` skill bundled with this plugin: it defines the metho
 6. **Mandatory verification pass.** If you applied at least one patch, invoke Codex again via `Agent(subagent_type: "codex:codex-rescue")` with `--resume --wait`. The verification reports on resolved findings, new findings, regressions of clarity, **and** on the orchestrator's filtering decisions (whether the rejections hold up). The phase cannot be closed without it.
 
    When invoking Codex for the verification pass, build the prompt by:
-   1. Loading the verification focus text: prefer the override at `.claude/multimodel-editorial-review/focus-verify.md` if present in the user's repository, otherwise use the default from the `editorial-review` skill.
-   2. Substituting `[FILE_PATH]` with `$ARGUMENTS`.
+   1. Loading the verification focus text with the same profile-aware lookup as step 2: `focus-verify.md` in the profile directory if a profile was given (skill default if absent), otherwise the base override at `.claude/multimodel-editorial-review/focus-verify.md` if present, otherwise the skill default.
+   2. Substituting `[FILE_PATH]` with the target file path.
    3. Substituting the three lists (`ACCEPTED`, `REJECTED with reason`, `LEFT OPEN`) with the actual findings and outcomes from your filtering at step 4. For rejected findings, include the brief reason you recorded.
    4. Passing the resulting prompt to `Agent(subagent_type: "codex:codex-rescue")` with `--resume --wait` as routing prefix.
 

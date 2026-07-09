@@ -1,6 +1,16 @@
 ---
 name: editorial-review
-description: Methodology for multi-model editorial review of technical prose (technical books, manuals, lecture notes, long-form documentation). Defines the two-phase workflow (content, then style), the severity scale (blocking / significant / minor), default focus texts in English (overridable by the user), filtering criteria for findings, anti-bias rules, mandatory post-patch verification, the iteration budget, and the synthesis format. Tool-neutral methodology: the concrete bridge to the external reviewer is defined by the slash commands of the plugin, not here.
+description: >-
+  Methodology for multi-model editorial review of technical prose (technical
+  books, manuals, lecture notes, long-form documentation). Defines the
+  two-phase workflow (content, then style), an optional translation-fidelity
+  phase for translated editions (section-by-section comparison of a translation
+  against its source), the severity scale (blocking / significant / minor),
+  default focus texts in English (overridable by the user, with optional
+  override profiles), filtering criteria for findings, anti-bias rules,
+  mandatory post-patch verification, the iteration budget, and the synthesis
+  format. Tool-neutral methodology: the concrete bridge to the external
+  reviewer is defined by the slash commands of the plugin, not here.
 ---
 
 # Editorial review for technical prose
@@ -13,7 +23,7 @@ Get an independent second opinion on a single piece of technical prose to catch 
 
 ## Core principles
 
-1. **Two phases, never overlapping.** Content first, then style. Content review is done on stable text; style review is done on already-consolidated content. Mixing the two produces scattered reviews and overlapping patches.
+1. **Two phases, never overlapping.** Content first, then style. Content review is done on stable text; style review is done on already-consolidated content. Mixing the two produces scattered reviews and overlapping patches. Projects with translated editions can add an optional third phase, **translation fidelity**, which compares the translated file against its source; on a translated file it replaces the content phase (content correctness is inherited from the reviewed source) and runs **before** the style phase. See "Translation-fidelity phase" below.
 
 2. **Independent judgment before invoking the reviewer.** Whoever orchestrates the review must read the file in full and form an autonomous opinion **before** invoking the external reviewer. A baseline is needed: without it, "critical filtering" becomes mere transcription.
 
@@ -23,7 +33,7 @@ Get an independent second opinion on a single piece of technical prose to catch 
 
 5. **Mandatory post-patch verification pass.** If the phase produced any patch, a fresh reviewer invocation on the updated file is required. The pass evaluates not only the file but also the orchestrator's filtering: (a) which previous findings are actually resolved, (b) whether new problems were introduced, (c) whether anything that was clear before became unclear, (d) whether the rejected findings were rejected for sound reasons or whether the reviewer wants to push back. The phase is not closed on the orchestrator's confidence alone, and the second-opinion role extends to the filtering decisions, not just to the patches.
 
-6. **Iteration budget.** Maximum 3 reviewer invocations per phase, **including** the verification pass. Beyond that, close the phase and report any open findings explicitly. The budget prevents dispersive loops.
+6. **Iteration budget.** Maximum 3 reviewer invocations per phase, **including** the verification pass. Beyond that, close the phase and report any open findings explicitly. The budget prevents dispersive loops. The translation-fidelity phase, which is inherently multi-invocation (one per section pair), has its own budget defined in its section below.
 
 ## Severity scale for findings
 
@@ -47,9 +57,18 @@ The default focus texts below are in English and target generic technical prose.
 
 - `.claude/multimodel-editorial-review/focus-content.md` — overrides the content-phase focus text;
 - `.claude/multimodel-editorial-review/focus-style.md` — overrides the style-phase focus text;
+- `.claude/multimodel-editorial-review/focus-translation.md` — overrides the translation-fidelity focus text;
 - `.claude/multimodel-editorial-review/focus-verify.md` — overrides the post-patch verification focus text.
 
 When orchestrating a phase, **first check whether the override file for that phase exists in the user's repository**. If it does, use its contents as the focus text instead of the default below. This lets users adapt the review to a different language, a specific domain (math, software, biology, history), or project-specific conventions, without forking the plugin.
+
+### Override profiles
+
+One repository may need more than one override set: the canonical case is a book with editions in two languages, where the review of the original and the review of the translation follow different conventions. For this, every command accepts an optional trailing **profile** name (a single token, e.g. `en`). With a profile `<p>`, the override lookup becomes:
+
+- `.claude/multimodel-editorial-review/<p>/focus-content.md` (and likewise for `style`, `translation`, `verify`).
+
+If the profile file does not exist, the **default** focus text from this skill is used: there is no fallback to the base (unprofiled) override, because a profile is an explicit request for a distinct focus set, and the base override may encode conventions (e.g. a different language) that do not apply. Without a profile, the lookup is the base one described above.
 
 ## Default focus text — content phase (English)
 
@@ -108,6 +127,68 @@ For each finding: file, line, category, description.
 If you find no real problems, say so explicitly.
 ```
 
+## Translation-fidelity phase
+
+An optional phase for projects that maintain a translated edition of the same text. It compares the translated file against its source, **section by section**: one reviewer invocation per section pair, all in the same reviewer session (the first invocation is fresh and sets up the session; the following ones resume it). On a translated file this phase replaces the content phase and runs before the style phase.
+
+Prerequisites and mechanics:
+
+- The two files must have **mirrored section structures** (same number of sectioning units, paired by order). If they do not, the phase is not run: the structural mismatch is reported and resolved first.
+- The document opening (text before the first section) is reviewed together with section pair 1, as the "first unit".
+- Findings are filtered per section pair as they arrive; patches for accepted findings are applied to the translated file **after the sweep**, so the reviewer's line references stay valid throughout.
+- **Source defects**: a finding may reveal an error in the source file (reproduced or silently fixed by the translation). If the project mandates content parity between editions and the fix is objective (e.g. a mathematical error), both files are patched and the double patch is marked in the synthesis; otherwise the defect goes to "Open questions for supervision".
+- **Budget**: one invocation per section pair, plus one verification pass, plus at most 2 reserve invocations (clarifications or a second verification). This replaces the fixed limit of 3.
+- **Synthesis**: standard format, with findings grouped by section pair and the phase name `translation`.
+
+Anti-bias rules specific to this phase (in addition to the recurring ones):
+
+- **Literalism**: the reviewer tends to flag any departure from word-for-word correspondence. Fidelity means equivalence of technical content and completeness, not literal translation: a good translation is a rewrite in the target language. Reject findings whose only substance is "the source says it differently".
+- **Deliberate adaptations**: idiomatic rephrasing, culturally adapted examples, glosses added or dropped per the project's translation rules, and quotations restored to their original language are not fidelity defects. Check the project's documented translation rules before accepting.
+- **Layout differences**: pagination forcing and layout tweaks are typically not carried over between editions and are out of scope in any case (see "Explicit exclusions").
+
+## Default focus text — translation-fidelity phase (English)
+
+Use this as the prompt for the first invocation of the reviewer in the translation-fidelity phase. The variables `[SOURCE_PATH]`, `[TRANSLATION_PATH]`, and `[SECTION_LIST]` (the numbered list of paired section titles) are substituted before passing the text to the reviewer.
+
+```
+Translation-fidelity review: the file [TRANSLATION_PATH] is the translation of [SOURCE_PATH]. Read both files from the file system.
+
+DO NOT modify any file. The review is read-only: only findings in your output.
+
+Phase: TRANSLATION FIDELITY.
+
+The review proceeds section by section: in this session you will receive one request per section pair. For each request, compare the indicated source section with its counterpart in the translation and report findings.
+
+Focus on:
+- omissions: content present in the source and missing in the translation (sentences, list items, formulas, examples, footnotes);
+- additions: content present in the translation with no counterpart in the source, unless clearly a deliberate documented adaptation;
+- meaning shifts: statements whose technical content differs between the two files (quantifiers, hypotheses, direction of implications, numeric values, edge cases);
+- errors introduced by the translation in formulas, code, or notation;
+- terminology inconsistent with the project glossary or notation conventions, or inconsistent across the translation itself;
+- cross-references that point to the wrong target or lost their meaning in translation.
+
+Fidelity means equivalence of technical content and completeness, NOT word-for-word correspondence: the translation is a rewrite in the target language. Do not flag sentence restructuring or idiomatic adaptation when the technical content is preserved, nor layout and pagination differences. The project conventions (see AGENTS.md or equivalent at the repository root) are the authoritative context for deliberate adaptation rules.
+
+If a finding reveals a defect in the SOURCE file (an error the translation reproduces or silently fixes), report it with the explicit category "source defect".
+
+Severity scale: blocking / significant / minor.
+Order of presentation: by decreasing severity.
+For each finding: file, line, category, description.
+
+If you find no real problems in a section pair, say so explicitly.
+
+The section pairs are:
+[SECTION_LIST]
+
+Start with the first unit: the document opening (everything before the first section) plus section pair 1.
+```
+
+For each subsequent section pair, the continuation prompt (sent with a resumed session) follows this template:
+
+```
+Next section pair: N. Source section "[SOURCE_SECTION_TITLE]" vs translation section "[TRANSLATION_SECTION_TITLE]". Same protocol, same finding format.
+```
+
 ## Default focus text — post-patch verification
 
 Used after applying patches in the same phase, with a fresh reviewer call that has memory of previous findings.
@@ -159,7 +240,7 @@ Some categories of findings are systematically suspect and warrant a second look
 At the end of each phase, the orchestrator produces a synthesis with the structure below.
 
 ```
-# Synthesis — phase [content | style] — [FILE_NAME]
+# Synthesis — phase [content | style | translation] — [FILE_NAME]
 
 ## Findings accepted and applied
 (by severity, with brief reference to the patch)
@@ -189,6 +270,8 @@ At the end of each phase, the orchestrator produces a synthesis with the structu
 Reviewer invocations in this phase: X / 3.
 If X = 3 without convergence: state it explicitly.
 ```
+
+For the translation-fidelity phase, findings are grouped by section pair inside each section of the synthesis, and the iterations line reports the phase's own budget (X / N sections + 3).
 
 The synthesis is the only artifact that exits the phase. Whoever supervises the review reads it to decide whether the phase is closed and whether to proceed to the next phase.
 
